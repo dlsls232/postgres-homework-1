@@ -1,4 +1,6 @@
 -- Таблицы учебного проекта в схеме, указанной в задании.
+CREATE SCHEMA IF NOT EXISTS itresume19894;
+
 -- Все внешние ключи ссылаются на полные имена таблиц.
 
 CREATE TABLE IF NOT EXISTS itresume19894.customers (
