@@ -13,9 +13,6 @@ from psycopg2.extensions import cursor as Cursor
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "north_data"
-SCHEMA = "itresume19894"
-
-
 def get_connection() -> Connection:
     """Открывает соединение с параметрами из окружения."""
     password = os.getenv("DB_PASSWORD")
@@ -37,9 +34,21 @@ def get_connection() -> Connection:
 
 def read_csv(file_name: str) -> list[dict[str, str]]:
     """Читает CSV в UTF-8 (включая BOM) и проверяет наличие файла."""
-    file_path = DATA_DIR / file_name
-    if not file_path.is_file():
-        raise FileNotFoundError(f"Не найден исходный CSV-файл: {file_path}")
+    # Сначала ищем файл в штатной папке north_data, затем рядом с main.py.
+    # Для совместимости допускаем расширение .txt, если одноимённого .csv нет.
+    requested_path = Path(file_name)
+    candidates = [DATA_DIR / requested_path, BASE_DIR / requested_path]
+    if requested_path.suffix.lower() == ".csv":
+        txt_name = requested_path.with_suffix(".txt")
+        candidates.extend([DATA_DIR / txt_name, BASE_DIR / txt_name])
+
+    file_path = next((path for path in candidates if path.is_file()), None)
+    if file_path is None:
+        searched = ", ".join(str(path) for path in candidates)
+        raise FileNotFoundError(
+            f"Не найден файл данных {file_name!r}. Проверены пути: {searched}. "
+            "Положите исходные файлы в папку north_data рядом с main.py."
+        )
 
     with file_path.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
